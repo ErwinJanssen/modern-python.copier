@@ -1,0 +1,9 @@
+# Questions
+project_name:
+    type: str
+    help: Human readable name of your project
+
+module_name:
+    type: str
+    help: Machine readable name of your project
+    default: "{{ project_name | lower | replace (' ', '_') }}"
