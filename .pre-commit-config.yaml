@@ -1,17 +1,1 @@
-# See https://pre-commit.com for more information
-# See https://pre-commit.com/hooks.html for more hooks
-repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
-    hooks:
-      # hygiene: keep diffs clean across platforms
-      - id: trailing-whitespace    # no trailing whitespace
-      - id: end-of-file-fixer      # every file ends with exactly one newline
-      - id: mixed-line-ending      # normalize line endings to LF
-      # config files must parse, or tooling breaks downstream
-      - id: check-yaml
-      - id: check-toml
-      - id: check-json
-      # repo sanity
-      - id: check-added-large-files  # keep the repo small; big files belong in releases
-      - id: check-merge-conflict   # never commit unresolved conflict markers
+template/.pre-commit-config.yaml

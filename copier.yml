@@ -1,3 +1,7 @@
+# Render projects from template/; repo-root files (this file, tests/,
+# the root pre-commit symlink) are never copied into generated projects
+_subdirectory: template
+
 # Questions
 project_name:
     type: str
