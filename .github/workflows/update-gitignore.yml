@@ -1,0 +1,41 @@
+name: Update Python .gitignore from upstream
+
+on:
+  schedule:
+    # Monthly, on the 1st at 04:17 UTC
+    - cron: '17 4 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Fetch upstream Python.gitignore and mirror it
+        run: |
+          curl -fsSL --retry 3 \
+            https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore \
+            -o /tmp/Python.gitignore
+          # Sanity check: refuse to mirror an unexpected response
+          grep -q '__pycache__/' /tmp/Python.gitignore
+          cp /tmp/Python.gitignore .gitignore
+          cp /tmp/Python.gitignore template/.gitignore
+
+      - name: Open a PR when the mirrored files changed
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: update-python-gitignore
+          delete-branch: true
+          commit-message: Mirror upstream Python.gitignore
+          title: Mirror Python.gitignore from github/gitignore
+          body: |
+            Scheduled sync with the default Python template from
+            [github/gitignore](https://github.com/github/gitignore/blob/main/Python.gitignore).
+
+            Both `.gitignore` and `template/.gitignore` are overwritten with the
+            upstream content, keeping the two files identical.
