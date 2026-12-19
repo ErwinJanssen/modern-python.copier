@@ -1,0 +1,56 @@
+# Tool settings for this repository, mirroring the `[tool.*]` sections of
+# `template/pyproject.toml.jinja`. Kept in sync manually for now. Sync
+# automation is planned as a separate change.
+
+[tool.docformatter]
+# Summaries wrap at 88 columns, ruff's default line length.
+wrap-summaries = 88
+
+# Descriptions wrap at 80 columns, matching `wrap` in [tool.mdformat].
+wrap-descriptions = 80
+
+[tool.mdformat]
+# Number ordered lists consecutively instead of repeating `1.`.
+number = true
+
+# Wrap paragraphs at 80 columns instead of keeping existing line breaks.
+wrap = 80
+
+[tool.ruff.lint]
+# Start strict: enable every rule, silence deliberately in `ignore`.
+select = ["ALL"]
+
+# Auto-fix all fixable violations. `unfixable` exempts nothing.
+fixable = ["ALL"]
+unfixable = []
+
+ignore = [
+    # This rule conflicts with the formatter.
+    "COM812",  # `missing-trailing-comma`
+
+    # This project carries no copyright headers.
+    "CPY001",  # `missing-copyright-notice`
+
+    # Fires on any dynamic argument, validated or not. Validation cannot satisfy
+    # it.
+    "S603",  # `subprocess-without-shell-equals-true`
+
+    # Fires on bare names like `ls`. Passing means naming where binaries live,
+    # which needs system layout knowledge, breaks tools like Nix and is
+    # inflexible.
+    "S607",  # `start-process-with-partial-path`
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests may use asserts, private members and magic values freely.
+"tests/**" = [
+    "PLR2004",  # `magic-value-comparison` (test data values)
+    "S101",  # `assert` (tests should use assert statements)
+    "SLF001",  # `private-member-access` (private access in tests)
+]
+
+[tool.ruff.lint.pydocstyle]
+# Google-style docstrings. The convention itself disables the
+# conflicting PEP 257 rules (D203, D213), so they need no explicit
+# ignores. D211 and D212 stay active and fire on violations.
+convention = "google"
