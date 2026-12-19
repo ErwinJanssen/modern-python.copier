@@ -7,6 +7,13 @@ name = "{{ module_name }}"
 authors = []
 dynamic = ["version", "description"]
 
+[tool.mdformat]
+# Number ordered lists consecutively instead of repeating `1.`.
+number = true
+
+# Wrap paragraphs at 80 columns instead of keeping existing line breaks.
+wrap = 80
+
 [tool.ruff.lint]
 # Start strict: enable every rule, silence deliberately in `ignore`.
 select = ["ALL"]
