@@ -38,3 +38,11 @@ repos:
 
           # Support certain Markdown extensions such as tables.
           - mdformat-gfm
+
+  # format docstrings
+  - repo: https://github.com/PyCQA/docformatter
+    rev: v1.7.8
+    hooks:
+      - id: docformatter
+        additional_dependencies: [tomli]  # For parsing pyproject.toml
+        args: [--in-place]
