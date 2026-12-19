@@ -42,3 +42,11 @@ ignore = [
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+[tool.mdformat]
+# Apply consecutive numbering to ordered lists, instead of using `1.` for each
+# item.
+number = true
+
+# Wrap lines at 80 characters.
+wrap = 80

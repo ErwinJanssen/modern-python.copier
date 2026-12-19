@@ -23,3 +23,18 @@ repos:
         args: [--fix, --exit-non-zero-on-fix]
       - id: ruff-format
         name: ruff format
+
+  # format Markdown, configured via pyproject.toml
+  - repo: https://github.com/hukkin/mdformat
+    rev: 1.0.0
+    hooks:
+      - id: mdformat
+        additional_dependencies:
+          # Allow configuration of mdformat via pyproject.toml.
+          - mdformat-pyproject
+
+          # Format Python code blocks with Ruff.
+          - mdformat-ruff
+
+          # Support certain Markdown extensions such as tables.
+          - mdformat-gfm
