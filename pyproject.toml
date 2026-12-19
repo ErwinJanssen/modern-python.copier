@@ -1,0 +1,44 @@
+# Tool settings for this repository, mirroring the [tool.*] sections of
+# template/pyproject.toml.jinja. Kept in sync manually for now; sync
+# automation is planned as a separate change.
+
+[tool.ruff.lint]
+# Enable all rules by default
+select = ["ALL"]
+
+# Fix all fixable violations by default
+fixable = ["ALL"]
+unfixable = []
+
+ignore = [
+    "D213", # `multi-line-summary-second-line` (conflicts with D212)
+    "D203",  # `incorrect-blank-line-before-class` (conflicts with D211)
+    "COM812",  # `missing-trailing-comma` (conflicts with formatter)
+    "CPY001",  # `missing-copyright-notice` (not needed for most projects)
+
+    # This rule triggers every time a variable is used in `subprocess.run`,
+    # warning that the input should be validated. However, there does not seem
+    # to be a way to do so in such a way that this rule is satisfied. This rule
+    # is therefore disabled.
+    "S603",  # `subprocess-without-shell-equals-true`
+
+    # This rule is too strict, as it requires all executable paths to be
+    # hardcoded. There is little value in this, and it is not practical.
+    # Hardcoded paths also prevent the use of tools like Nix
+    "S607",  # `start-process-with-partial-path`
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "E501",  # Line too long (test data strings)
+    "PLR2004",  # Magic value (test data values)
+    "S101",  # `assert` (tests should use assert statements)
+    "S105",  # Possible hardcoded password (test credentials)
+    "S106",  # Possible hardcoded password in argument (test credentials)
+    "S108",  # Probable insecure usage of temp file (test temp files)
+    "SLF001",  # Private member access (tests may test private methods)
+    "PLR0913",  # Many arguments (test row builders)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
