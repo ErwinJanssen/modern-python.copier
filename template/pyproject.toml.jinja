@@ -7,6 +7,13 @@ name = "{{ module_name }}"
 authors = []
 dynamic = ["version", "description"]
 
+[tool.docformatter]
+# Summaries wrap at 88 columns, ruff's default line length.
+wrap-summaries = 88
+
+# Descriptions wrap at 80 columns, matching `wrap` in [tool.mdformat].
+wrap-descriptions = 80
+
 [tool.mdformat]
 # Number ordered lists consecutively instead of repeating `1.`.
 number = true
