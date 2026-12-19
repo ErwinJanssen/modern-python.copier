@@ -2,14 +2,14 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
-      # consistent whitespace: diffs show real changes, not editor noise
+      # Consistent whitespace: diffs show real changes, not editor noise.
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: mixed-line-ending
-      # malformed config breaks every tool downstream, fail here instead
+      # Malformed config breaks every tool downstream, fail here instead.
       - id: check-yaml
       - id: check-toml
       - id: check-json
-      # git history is forever: no large blobs, no unresolved conflict markers
+      # Git history is forever: no large blobs, no unresolved conflict markers.
       - id: check-added-large-files
       - id: check-merge-conflict
