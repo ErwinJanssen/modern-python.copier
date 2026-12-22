@@ -2,8 +2,8 @@
 
 Renders the template into a temporary directory and verifies the generated
 project: the exact file set, fully rendered contents, a green `pre-commit` run,
-and rejection of an invalid `module_name`. Nothing in this file is copied into
-generated projects.
+a successful build, and rejection of an invalid `module_name`. Nothing in this
+file is copied into generated projects.
 
 Requires Git on `PATH`.
 """
@@ -131,3 +131,18 @@ def test_pre_commit_passes_in_generated_project(project: pathlib.Path) -> None:
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "ruff check" in result.stdout
+
+
+def test_build_succeeds_in_generated_project(project: pathlib.Path) -> None:
+    """Assert the generated project builds with `uv build`."""
+    if shutil.which("uv") is None:
+        pytest.skip("uv not on PATH")
+    result = subprocess.run(
+        ["uv", "build"],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert list((project / "dist").glob("*.whl"))
