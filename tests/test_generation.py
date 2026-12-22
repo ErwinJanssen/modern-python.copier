@@ -1,8 +1,9 @@
 """End-to-end checks for the `copier` template.
 
 Renders the template into a temporary directory and verifies the generated
-project: the exact file set, fully rendered contents, and a green `pre-commit`
-run. Nothing in this file is copied into generated projects.
+project: the exact file set, fully rendered contents, a green `pre-commit` run,
+and rejection of an invalid `module_name`. Nothing in this file is copied into
+generated projects.
 
 Requires Git on `PATH`.
 """
@@ -103,6 +104,15 @@ def test_module_name_defaults_from_project_name(
     assert (project / "src" / module_name / "__init__.py").is_file()
     with (project / "pyproject.toml").open("rb") as stream:
         assert tomllib.load(stream)["project"]["name"] == module_name
+
+
+@pytest.mark.parametrize("module_name", ["My Project", "my-project", "123abc"])
+def test_rejects_invalid_module_name(tmp_path: pathlib.Path, module_name: str) -> None:
+    """Assert `copier` rejects a `module_name` that is not an identifier."""
+    project = tmp_path / "project"
+    with pytest.raises(subprocess.CalledProcessError):
+        render(project, "project_name=My Project", f"module_name={module_name}")
+    assert not project.exists()
 
 
 def test_pre_commit_passes_in_generated_project(project: pathlib.Path) -> None:

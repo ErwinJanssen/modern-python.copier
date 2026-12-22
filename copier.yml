@@ -11,3 +11,4 @@ module_name:
     type: str
     help: Machine readable name of your project
     default: "{{ project_name | lower | replace (' ', '_') }}"
+    validator: "{% if not module_name.isidentifier() %}must be a valid Python identifier{% endif %}"
