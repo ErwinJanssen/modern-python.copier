@@ -1,6 +1,16 @@
-# Tool settings for this repository, mirroring the `[tool.*]` sections of
-# `template/pyproject.toml.jinja`. Kept in sync manually for now. Sync
-# automation is planned as a separate change.
+# Project metadata and dev dependencies for this repository, plus tool settings
+# mirroring `template/pyproject.toml.jinja`. `[tool.uv]` is root-only. The
+# mirror is kept in sync manually for now. Sync automation is planned as a
+# separate change.
+
+[project]
+name = "modern-python-copier"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["copier>=9.19", "pytest>=9", "pre-commit>=4"]
 
 [tool.docformatter]
 # Summaries wrap at 88 columns, ruff's default line length.
@@ -54,3 +64,6 @@ ignore = [
 # conflicting PEP 257 rules (D203, D213), so they need no explicit
 # ignores. D211 and D212 stay active and fire on violations.
 convention = "google"
+
+[tool.uv]
+package = false
