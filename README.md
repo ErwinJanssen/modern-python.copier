@@ -1,0 +1,36 @@
+# modern-python.copier
+
+A [copier](https://copier.readthedocs.io/) template that generates a Python
+project with strict tooling preconfigured.
+
+## Requirements
+
+- [copier](https://copier.readthedocs.io/)
+- `git` on `PATH`
+
+## Usage
+
+```console
+copier copy https://github.com/ErwinJanssen/modern-python.copier.git my-project
+```
+
+Copier asks two questions:
+
+- `project_name`: human readable name of your project.
+- `module_name`: machine readable name, defaulting to `project_name` lowercased
+  with spaces replaced by underscores. Must be a valid Python identifier.
+
+## What you get
+
+- `pyproject.toml` with the flit build backend, the project name taken from
+  `module_name`, and configuration for docformatter, mdformat and ruff.
+- `src/<module_name>/__init__.py` with a docstring holding `project_name`.
+- `.pre-commit-config.yaml` with whitespace and config checks plus docformatter,
+  mdformat and ruff hooks.
+- `.gitignore` with the default Python ignores.
+- `.copier-answers.yml` recording your answers.
+
+## License
+
+The template is MIT licensed, see `LICENSE`. Projects generated from this
+template are not covered by that license. You may license them as you see fit.
