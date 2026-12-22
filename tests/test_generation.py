@@ -2,8 +2,8 @@
 
 Renders the template into a temporary directory and verifies the generated
 project: the exact file set, fully rendered contents, a green `pre-commit` run,
-a successful build, and rejection of an invalid `module_name`. Nothing in this
-file is copied into generated projects.
+a successful build, a passing test suite, and rejection of an invalid
+`module_name`. Nothing in this file is copied into generated projects.
 
 Requires Git on `PATH`.
 """
@@ -24,6 +24,8 @@ EXPECTED_FILES = {
     ".pre-commit-config.yaml",
     "pyproject.toml",
     "src/my_project/__init__.py",
+    "tests/__init__.py",
+    "tests/test_package.py",
 }
 
 # PEP 508 project name: alphanumerics plus . _ -, starting and ending
@@ -90,6 +92,28 @@ def test_package_docstring_renders_project_name(project: pathlib.Path) -> None:
     assert init.read_text() == '"""My Project."""\n'
 
 
+def test_packaging_tests_render(project: pathlib.Path) -> None:
+    """Assert the generated packaging tests render the project and module names."""
+    test_file = project / "tests" / "test_package.py"
+    assert test_file.read_text() == (
+        '"""Packaging tests for My Project."""\n'
+        "\n"
+        "import importlib\n"
+        "import importlib.metadata\n"
+        "\n"
+        "\n"
+        "def test_package_is_importable() -> None:\n"
+        '    """The package can be imported."""\n'
+        '    importlib.import_module("my_project")\n'
+        "\n"
+        "\n"
+        "def test_package_is_installed() -> None:\n"
+        '    """The package is installed as a distribution with a version."""\n'
+        '    dist = importlib.metadata.distribution("my_project")\n'
+        "    assert dist.version\n"
+    )
+
+
 @pytest.mark.parametrize(
     ("project_name", "module_name"),
     [("My Project", "my_project"), ("API Client", "api_client")],
@@ -146,3 +170,22 @@ def test_build_succeeds_in_generated_project(project: pathlib.Path) -> None:
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert list((project / "dist").glob("*.whl"))
+
+
+def test_test_suite_passes_in_generated_project(project: pathlib.Path) -> None:
+    """Assert the generated project's own tests pass under `uv run pytest`.
+
+    `uv run` syncs the environment first, installing the package and the `dev`
+    dependency group, so the tests import the installed package.
+    """
+    if shutil.which("uv") is None:
+        pytest.skip("uv not on PATH")
+    result = subprocess.run(
+        ["uv", "run", "pytest"],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "2 passed" in result.stdout

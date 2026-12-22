@@ -8,6 +8,11 @@ authors = []
 version = "0.1.0"
 description = "{{ project_name }}"
 
+[dependency-groups]
+dev = [
+    "pytest>=9",
+]
+
 [tool.docformatter]
 # Summaries wrap at 88 columns, ruff's default line length.
 wrap-summaries = 88

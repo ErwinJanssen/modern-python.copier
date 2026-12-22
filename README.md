@@ -23,8 +23,12 @@ Copier asks two questions:
 ## What you get
 
 - `pyproject.toml` with the flit build backend, the project name taken from
-  `module_name`, and configuration for docformatter, mdformat and ruff.
+  `module_name`, a `dev` dependency group with pytest, and configuration for
+  docformatter, mdformat and ruff.
 - `src/<module_name>/__init__.py` with a docstring holding `project_name`.
+- `tests/` with packaging tests that check the package imports and is installed
+  as a distribution. Run them with `uv run pytest`, which installs the package
+  and the `dev` group first.
 - `.pre-commit-config.yaml` with whitespace and config checks plus docformatter,
   mdformat and ruff hooks.
 - `.gitignore` with the default Python ignores.

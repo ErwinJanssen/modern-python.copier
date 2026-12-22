@@ -1,0 +1,15 @@
+"""Packaging tests for {{ project_name }}."""
+
+import importlib
+import importlib.metadata
+
+
+def test_package_is_importable() -> None:
+    """The package can be imported."""
+    importlib.import_module("{{ module_name }}")
+
+
+def test_package_is_installed() -> None:
+    """The package is installed as a distribution with a version."""
+    dist = importlib.metadata.distribution("{{ module_name }}")
+    assert dist.version
