@@ -22,6 +22,7 @@ EXPECTED_FILES = {
     ".copier-answers.yml",
     ".gitignore",
     ".pre-commit-config.yaml",
+    "README.md",
     "pyproject.toml",
     "src/my_project/__init__.py",
     "tests/__init__.py",
@@ -84,6 +85,14 @@ def test_pyproject_name_is_rendered_and_valid(project: pathlib.Path) -> None:
         name = tomllib.load(stream)["project"]["name"]
     assert name == "my_project"
     assert PEP508_NAME.fullmatch(name), f"invalid PEP 508 name: {name}"
+
+
+def test_readme_is_linked_and_renders_project_name(project: pathlib.Path) -> None:
+    """Assert `pyproject.toml` links `README.md` and it renders `project_name`."""
+    with (project / "pyproject.toml").open("rb") as stream:
+        readme = tomllib.load(stream)["project"]["readme"]
+    assert readme == "README.md"
+    assert (project / readme).read_text() == "# My Project\n"
 
 
 def test_package_docstring_renders_project_name(project: pathlib.Path) -> None:
