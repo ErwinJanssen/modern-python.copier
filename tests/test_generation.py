@@ -87,6 +87,13 @@ def test_pyproject_name_is_rendered_and_valid(project: pathlib.Path) -> None:
     assert PEP508_NAME.fullmatch(name), f"invalid PEP 508 name: {name}"
 
 
+def test_requires_python_is_set(project: pathlib.Path) -> None:
+    """Assert `pyproject.toml` declares the minimum Python version."""
+    with (project / "pyproject.toml").open("rb") as stream:
+        requires_python = tomllib.load(stream)["project"]["requires-python"]
+    assert requires_python == ">=3.11"
+
+
 def test_readme_is_linked_and_renders_project_name(project: pathlib.Path) -> None:
     """Assert `pyproject.toml` links `README.md` and it renders `project_name`."""
     with (project / "pyproject.toml").open("rb") as stream:
