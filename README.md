@@ -25,6 +25,8 @@ Copier asks two questions:
 - `pyproject.toml` with the flit build backend, the project name taken from
   `module_name`, a `dev` dependency group with pytest, and configuration for
   docformatter, mdformat and ruff.
+- `README.md` with the project name as its heading, linked from `pyproject.toml`
+  through the `readme` field.
 - `src/<module_name>/__init__.py` with a docstring holding `project_name`.
 - `tests/` with packaging tests that check the package imports and is installed
   as a distribution. Run them with `uv run pytest`, which installs the package
