@@ -23,8 +23,8 @@ Copier asks two questions:
 ## What you get
 
 - `pyproject.toml` with the flit build backend, the project name taken from
-  `module_name`, a `dev` dependency group with pytest, and configuration for
-  docformatter, mdformat and ruff.
+  `module_name`, a minimum Python version of 3.11, a `dev` dependency group with
+  pytest, and configuration for docformatter, mdformat and ruff.
 - `README.md` with the project name as its heading, linked from `pyproject.toml`
   through the `readme` field.
 - `src/<module_name>/__init__.py` with a docstring holding `project_name`.
