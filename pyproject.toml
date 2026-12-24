@@ -13,8 +13,8 @@ dependencies = []
 dev = ["copier>=9.19", "pytest>=9", "pre-commit>=4"]
 
 [tool.docformatter]
-# Summaries wrap at 88 columns, ruff's default line length.
-wrap-summaries = 88
+# Summaries are never wrapped since those should say in a single line.
+wrap-summaries = 0
 
 # Descriptions wrap at 80 columns, matching `wrap` in [tool.mdformat].
 wrap-descriptions = 80
