@@ -36,7 +36,9 @@ PEP508_NAME = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$")
 
 def render(destination: pathlib.Path, *answers: str) -> None:
     """Render the template into `destination` with the given `KEY=VALUE` answers."""
-    command = ["copier", "copy", "--defaults"]
+    # Render the checked-out commit explicitly. copier defaults to the
+    # latest git tag, which would test the last release instead.
+    command = ["copier", "copy", "--vcs-ref", "HEAD", "--defaults"]
     for answer in answers:
         command.extend(["--data", answer])
     command.extend([str(REPO_ROOT), str(destination)])
