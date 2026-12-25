@@ -1,9 +1,9 @@
 """End-to-end checks for the `copier` template.
 
 Renders the template into a temporary directory and verifies the generated
-project: the exact file set, fully rendered contents, a green `pre-commit` run,
-a successful build, a passing test suite, and rejection of an invalid
-`module_name`. Nothing in this file is copied into generated projects.
+project against a reference directory. Also runs behavioral checks: pre-commit,
+build, test suite, and validator rejection. Nothing in this file is copied into
+generated projects.
 
 Requires Git on `PATH`.
 """
@@ -17,17 +17,11 @@ import tomllib
 import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REFERENCE_DIR = pathlib.Path(__file__).resolve().parent / "reference"
 
-EXPECTED_FILES = {
-    ".copier-answers.yml",
-    ".gitignore",
-    ".pre-commit-config.yaml",
-    "README.md",
-    "pyproject.toml",
-    "src/my_project/__init__.py",
-    "tests/__init__.py",
-    "tests/test_package.py",
-}
+# Files excluded from reference comparison because they contain
+# environment-specific metadata that changes between renders.
+COMPARE_EXCLUDE = {".copier-answers.yml"}
 
 # PEP 508 project name: alphanumerics plus . _ -, starting and ending
 # with an alphanumeric.
@@ -52,6 +46,31 @@ def generated_files(root: pathlib.Path) -> set[str]:
     }
 
 
+def assert_matches_reference(generated: pathlib.Path, reference: pathlib.Path) -> None:
+    """Assert the generated project matches the reference directory exactly.
+
+    Files in `COMPARE_EXCLUDE` are skipped because they contain
+    environment-specific metadata.
+    """
+    gen_files = generated_files(generated) - COMPARE_EXCLUDE
+    ref_files = generated_files(reference) - COMPARE_EXCLUDE
+
+    assert gen_files == ref_files, (
+        f"File set mismatch.\n"
+        f"Only in generated: {sorted(gen_files - ref_files)}\n"
+        f"Only in reference: {sorted(ref_files - gen_files)}"
+    )
+
+    for rel_path in sorted(ref_files):
+        gen_content = (generated / rel_path).read_text()
+        ref_content = (reference / rel_path).read_text()
+        assert gen_content == ref_content, (
+            f"Content mismatch in {rel_path}.\n"
+            f"--- generated ---\n{gen_content}\n"
+            f"--- reference ---\n{ref_content}"
+        )
+
+
 @pytest.fixture
 def project(tmp_path: pathlib.Path) -> pathlib.Path:
     """Render the template with the standard answers into a fresh directory."""
@@ -60,9 +79,9 @@ def project(tmp_path: pathlib.Path) -> pathlib.Path:
     return root
 
 
-def test_generates_exactly_the_expected_files(project: pathlib.Path) -> None:
-    """Assert the generated file set matches the expected set exactly."""
-    assert generated_files(project) == EXPECTED_FILES
+def test_matches_reference(project: pathlib.Path) -> None:
+    """Assert the generated project matches the reference directory."""
+    assert_matches_reference(project, REFERENCE_DIR)
 
 
 def test_no_unrendered_jinja_markers(project: pathlib.Path) -> None:
@@ -81,55 +100,11 @@ def test_answers_file_records_the_answers(project: pathlib.Path) -> None:
     assert "module_name: my_project" in answers
 
 
-def test_pyproject_name_is_rendered_and_valid(project: pathlib.Path) -> None:
-    """Assert the `pyproject.toml` name renders from `module_name`, PEP 508-valid."""
+def test_pyproject_name_is_pep508_valid(project: pathlib.Path) -> None:
+    """Assert the `pyproject.toml` name is PEP 508-valid."""
     with (project / "pyproject.toml").open("rb") as stream:
         name = tomllib.load(stream)["project"]["name"]
-    assert name == "my_project"
     assert PEP508_NAME.fullmatch(name), f"invalid PEP 508 name: {name}"
-
-
-def test_requires_python_is_set(project: pathlib.Path) -> None:
-    """Assert `pyproject.toml` declares the minimum Python version."""
-    with (project / "pyproject.toml").open("rb") as stream:
-        requires_python = tomllib.load(stream)["project"]["requires-python"]
-    assert requires_python == ">=3.11"
-
-
-def test_readme_is_linked_and_renders_project_name(project: pathlib.Path) -> None:
-    """Assert `pyproject.toml` links `README.md` and it renders `project_name`."""
-    with (project / "pyproject.toml").open("rb") as stream:
-        readme = tomllib.load(stream)["project"]["readme"]
-    assert readme == "README.md"
-    assert (project / readme).read_text() == "# My Project\n"
-
-
-def test_package_docstring_renders_project_name(project: pathlib.Path) -> None:
-    """Assert the package docstring renders the human-readable `project_name`."""
-    init = project / "src" / "my_project" / "__init__.py"
-    assert init.read_text() == '"""My Project."""\n'
-
-
-def test_packaging_tests_render(project: pathlib.Path) -> None:
-    """Assert the generated packaging tests render the project and module names."""
-    test_file = project / "tests" / "test_package.py"
-    assert test_file.read_text() == (
-        '"""Packaging tests for My Project."""\n'
-        "\n"
-        "import importlib\n"
-        "import importlib.metadata\n"
-        "\n"
-        "\n"
-        "def test_package_is_importable() -> None:\n"
-        '    """The package can be imported."""\n'
-        '    importlib.import_module("my_project")\n'
-        "\n"
-        "\n"
-        "def test_package_is_installed() -> None:\n"
-        '    """The package is installed as a distribution with a version."""\n'
-        '    dist = importlib.metadata.distribution("my_project")\n'
-        "    assert dist.version\n"
-    )
 
 
 @pytest.mark.parametrize(
