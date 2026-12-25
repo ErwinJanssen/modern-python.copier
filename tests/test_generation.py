@@ -18,6 +18,8 @@ import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 REFERENCE_DIR = pathlib.Path(__file__).resolve().parent / "reference"
+PACKAGE_REFERENCE = REFERENCE_DIR / "package"
+SCRIPT_REFERENCE = REFERENCE_DIR / "script"
 
 # Files excluded from reference comparison because they contain
 # environment-specific metadata that changes between renders.
@@ -72,20 +74,43 @@ def assert_matches_reference(generated: pathlib.Path, reference: pathlib.Path) -
 
 
 @pytest.fixture
-def project(tmp_path: pathlib.Path) -> pathlib.Path:
-    """Render the template with the standard answers into a fresh directory."""
-    root = tmp_path / "project"
-    render(root, "project_name=My Project", "module_name=my_project")
+def package_project(tmp_path: pathlib.Path) -> pathlib.Path:
+    """Render a package project with the standard answers."""
+    root = tmp_path / "package"
+    render(
+        root,
+        "project_type=package",
+        "project_name=My Project",
+        "module_name=my_project",
+    )
     return root
 
 
-def test_matches_reference(project: pathlib.Path) -> None:
-    """Assert the generated project matches the reference directory."""
-    assert_matches_reference(project, REFERENCE_DIR)
+@pytest.fixture
+def script_project(tmp_path: pathlib.Path) -> pathlib.Path:
+    """Render a script project with the standard answers."""
+    root = tmp_path / "script"
+    render(root, "project_type=script", "project_name=My Scripts")
+    return root
 
 
-def test_no_unrendered_jinja_markers(project: pathlib.Path) -> None:
+def test_package_matches_reference(package_project: pathlib.Path) -> None:
+    """Assert the generated package matches the reference directory."""
+    assert_matches_reference(package_project, PACKAGE_REFERENCE)
+
+
+def test_script_matches_reference(script_project: pathlib.Path) -> None:
+    """Assert the generated script project matches the reference directory."""
+    assert_matches_reference(script_project, SCRIPT_REFERENCE)
+
+
+@pytest.mark.parametrize("project_type", ["package", "script"])
+def test_no_unrendered_jinja_markers(
+    tmp_path: pathlib.Path, project_type: str
+) -> None:
     """Assert no generated file contains unrendered Jinja markers."""
+    project = tmp_path / "project"
+    render(project, f"project_type={project_type}", "project_name=My Project")
     for path in project.rglob("*"):
         if path.is_file():
             content = path.read_text()
@@ -93,16 +118,17 @@ def test_no_unrendered_jinja_markers(project: pathlib.Path) -> None:
             assert "{%" not in content, f"unrendered marker in {path}"
 
 
-def test_answers_file_records_the_answers(project: pathlib.Path) -> None:
+def test_answers_file_records_the_answers(package_project: pathlib.Path) -> None:
     """Assert the answers file records the answers given to `copier`."""
-    answers = (project / ".copier-answers.yml").read_text()
+    answers = (package_project / ".copier-answers.yml").read_text()
     assert "project_name: My Project" in answers
     assert "module_name: my_project" in answers
+    assert "project_type: package" in answers
 
 
-def test_pyproject_name_is_pep508_valid(project: pathlib.Path) -> None:
+def test_pyproject_name_is_pep508_valid(package_project: pathlib.Path) -> None:
     """Assert the `pyproject.toml` name is PEP 508-valid."""
-    with (project / "pyproject.toml").open("rb") as stream:
+    with (package_project / "pyproject.toml").open("rb") as stream:
         name = tomllib.load(stream)["project"]["name"]
     assert PEP508_NAME.fullmatch(name), f"invalid PEP 508 name: {name}"
 
@@ -116,7 +142,7 @@ def test_module_name_defaults_from_project_name(
 ) -> None:
     """Assert `module_name` defaults from `project_name` when not given."""
     project = tmp_path / "project"
-    render(project, f"project_name={project_name}")
+    render(project, "project_type=package", f"project_name={project_name}")
 
     assert (project / "src" / module_name / "__init__.py").is_file()
     with (project / "pyproject.toml").open("rb") as stream:
@@ -128,14 +154,24 @@ def test_rejects_invalid_module_name(tmp_path: pathlib.Path, module_name: str) -
     """Assert `copier` rejects a `module_name` that is not an identifier."""
     project = tmp_path / "project"
     with pytest.raises(subprocess.CalledProcessError):
-        render(project, "project_name=My Project", f"module_name={module_name}")
+        render(
+            project,
+            "project_type=package",
+            "project_name=My Project",
+            f"module_name={module_name}",
+        )
     assert not project.exists()
 
 
-def test_pre_commit_passes_in_generated_project(project: pathlib.Path) -> None:
+@pytest.mark.parametrize("project_type", ["package", "script"])
+def test_pre_commit_passes_in_generated_project(
+    tmp_path: pathlib.Path, project_type: str
+) -> None:
     """Assert the generated project passes `pre-commit` with the `ruff` hooks."""
     if shutil.which("pre-commit") is None:
         pytest.skip("pre-commit not on PATH")
+    project = tmp_path / "project"
+    render(project, f"project_type={project_type}", "project_name=My Project")
     subprocess.run(["git", "init", "-q"], cwd=project, check=True)
     subprocess.run(["git", "add", "-A"], cwd=project, check=True)
 
@@ -150,23 +186,23 @@ def test_pre_commit_passes_in_generated_project(project: pathlib.Path) -> None:
     assert "ruff check" in result.stdout
 
 
-def test_build_succeeds_in_generated_project(project: pathlib.Path) -> None:
-    """Assert the generated project builds with `uv build`."""
+def test_build_succeeds_in_generated_project(package_project: pathlib.Path) -> None:
+    """Assert the generated package builds with `uv build`."""
     if shutil.which("uv") is None:
         pytest.skip("uv not on PATH")
     result = subprocess.run(
         ["uv", "build"],
-        cwd=project,
+        cwd=package_project,
         capture_output=True,
         text=True,
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert list((project / "dist").glob("*.whl"))
+    assert list((package_project / "dist").glob("*.whl"))
 
 
-def test_test_suite_passes_in_generated_project(project: pathlib.Path) -> None:
-    """Assert the generated project's own tests pass under `uv run pytest`.
+def test_test_suite_passes_in_generated_project(package_project: pathlib.Path) -> None:
+    """Assert the generated package's own tests pass under `uv run pytest`.
 
     `uv run` syncs the environment first, installing the package and the `dev`
     dependency group, so the tests import the installed package.
@@ -175,7 +211,7 @@ def test_test_suite_passes_in_generated_project(project: pathlib.Path) -> None:
         pytest.skip("uv not on PATH")
     result = subprocess.run(
         ["uv", "run", "pytest"],
-        cwd=project,
+        cwd=package_project,
         capture_output=True,
         text=True,
         check=False,

@@ -1,20 +1,34 @@
+{% if project_type == "package" -%}
 [build-system]
 requires = ["flit_core >=3.11,<5"]
 build-backend = "flit_core.buildapi"
 
+{% endif -%}
 [project]
+{% if project_type == "package" -%}
 name = "{{ module_name }}"
+{% else -%}
+name = "{{ project_name | lower | replace(' ', '-') }}"
+{% endif -%}
 authors = []
 version = "0.1.0"
 requires-python = ">=3.11"
 description = "{{ project_name }}"
+{% if project_type == "package" -%}
 readme = "README.md"
 
+{% else %}
+{% endif -%}
 [dependency-groups]
 dev = [
     "pytest>=9",
 ]
 
+{% if project_type == "script" -%}
+[tool.uv]
+package = false
+
+{% endif -%}
 [tool.docformatter]
 # Summaries are never wrapped since those should say in a single line.
 wrap-summaries = 0

@@ -2,7 +2,23 @@
 # the root pre-commit symlink) are never copied into generated projects
 _subdirectory: template
 
+# Files excluded from rendering depending on answers
+_exclude:
+    # Non-package projects have no package structure or packaging tests
+    - "{% if project_type != 'package' %}src{% endif %}"
+    - "{% if project_type != 'package' %}tests{% endif %}"
+
 # Questions
+project_type:
+    type: str
+    choices:
+        - package
+        - script
+    default: package
+    help: |
+        package: Installable Python package with src/ layout and flit build backend.
+        script: Python code without packaging. No build system, no src/ directory.
+
 project_name:
     type: str
     help: Human readable name of your project
@@ -12,3 +28,4 @@ module_name:
     help: Machine readable name of your project
     default: "{{ project_name | lower | replace (' ', '_') }}"
     validator: "{% if not module_name.isidentifier() %}must be a valid Python identifier{% endif %}"
+    when: "{{ project_type == 'package' }}"
