@@ -1,5 +1,6 @@
 # Changes here will be overwritten by Copier
-_commit: v0.2.0
+_commit: v0.3.0
 _src_path: .
+ci_provider: github
 project_name: modern-python-copier
 project_type: script
