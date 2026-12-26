@@ -16,7 +16,7 @@ project_type:
         - script
     default: package
     help: |
-        package: Installable Python package with src/ layout and flit build backend.
+        package: Installable Python package with src/ layout and Flit build backend.
         script: Python code without packaging. No build system, no src/ directory.
 
 project_name:

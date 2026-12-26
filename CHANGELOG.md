@@ -2,17 +2,17 @@
 
 ## v0.1.0
 
-Initial release of modern-python.copier, a copier template that generates Python
+Initial release of modern-python.copier, a Copier template that generates Python
 projects.
 
 Highlights:
 
 - Two questions only: `project_name` and `module_name`, the latter defaulting
   from the former and validated as a Python identifier.
-- A `src` layout package on the flit build backend, with declarative metadata in
+- A `src` layout package on the Flit build backend, with declarative metadata in
   `pyproject.toml`: name and description rendered from your answers, version
   0.1.0, and `requires-python = ">=3.11"`.
-- Strict tooling preconfigured: ruff with all rules enabled, docformatter,
+- Strict tooling preconfigured: Ruff with all rules enabled, docformatter,
   mdformat, and pre-commit hooks for whitespace and config checks.
 - Generated projects carry their own packaging tests with a pytest dev group, so
   `uv run pytest` works after generation, plus a `README.md` linked through the

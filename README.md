@@ -22,9 +22,9 @@ Copier asks two questions:
 
 ## What you get
 
-- `pyproject.toml` with the flit build backend, the project name taken from
+- `pyproject.toml` with the Flit build backend, the project name taken from
   `module_name`, a minimum Python version of 3.11, a `dev` dependency group with
-  pytest, and configuration for docformatter, mdformat and ruff.
+  pytest, and configuration for docformatter, mdformat and Ruff.
 - `README.md` with the project name as its heading, linked from `pyproject.toml`
   through the `readme` field.
 - `src/<module_name>/__init__.py` with a docstring holding `project_name`.
@@ -32,7 +32,7 @@ Copier asks two questions:
   installed as a distribution. Run them with `uv run pytest`, which installs
   the package and the `dev` group first.
 - `.pre-commit-config.yaml` with whitespace and config checks plus docformatter,
-  mdformat and ruff hooks.
+  mdformat and Ruff hooks.
 - `.gitignore` with the default Python ignores.
 - `.copier-answers.yml` recording your answers.
 
