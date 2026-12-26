@@ -65,5 +65,10 @@ ignore = [
 # ignores. D211 and D212 stay active and fire on violations.
 convention = "google"
 
+[tool.pytest.ini_options]
+# The reference directory contains a rendered project with its own tests/
+# package. Exclude it from collection to avoid import conflicts.
+norecursedirs = ["tests/reference"]
+
 [tool.uv]
 package = false
