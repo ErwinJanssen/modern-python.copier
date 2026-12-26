@@ -18,8 +18,6 @@ import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 REFERENCE_DIR = pathlib.Path(__file__).resolve().parent / "reference"
-PACKAGE_REFERENCE = REFERENCE_DIR / "package"
-SCRIPT_REFERENCE = REFERENCE_DIR / "script"
 
 # Files excluded from reference comparison because they contain
 # environment-specific metadata that changes between renders.
@@ -86,31 +84,49 @@ def package_project(tmp_path: pathlib.Path) -> pathlib.Path:
     return root
 
 
-@pytest.fixture
-def script_project(tmp_path: pathlib.Path) -> pathlib.Path:
-    """Render a script project with the standard answers."""
-    root = tmp_path / "script"
-    render(root, "project_type=script", "project_name=My Scripts")
-    return root
-
-
-def test_package_matches_reference(package_project: pathlib.Path) -> None:
-    """Assert the generated package matches the reference directory."""
-    assert_matches_reference(package_project, PACKAGE_REFERENCE)
-
-
-def test_script_matches_reference(script_project: pathlib.Path) -> None:
-    """Assert the generated script project matches the reference directory."""
-    assert_matches_reference(script_project, SCRIPT_REFERENCE)
+@pytest.mark.parametrize(
+    ("project_type", "ci_provider", "project_name", "module_name"),
+    [
+        ("package", "none", "My Project", "my_project"),
+        ("package", "github", "My Project", "my_project"),
+        ("script", "none", "My Scripts", None),
+        ("script", "github", "My Scripts", None),
+    ],
+)
+def test_matches_reference(
+    tmp_path: pathlib.Path,
+    project_type: str,
+    ci_provider: str,
+    project_name: str,
+    module_name: str | None,
+) -> None:
+    """Assert the generated project matches the reference directory."""
+    name = f"{project_type}-{ci_provider}" if ci_provider != "none" else project_type
+    project = tmp_path / name
+    answers = [
+        f"project_type={project_type}",
+        f"ci_provider={ci_provider}",
+        f"project_name={project_name}",
+    ]
+    if module_name is not None:
+        answers.append(f"module_name={module_name}")
+    render(project, *answers)
+    assert_matches_reference(project, REFERENCE_DIR / name)
 
 
 @pytest.mark.parametrize("project_type", ["package", "script"])
+@pytest.mark.parametrize("ci_provider", ["none", "github"])
 def test_no_unrendered_jinja_markers(
-    tmp_path: pathlib.Path, project_type: str
+    tmp_path: pathlib.Path, project_type: str, ci_provider: str
 ) -> None:
     """Assert no generated file contains unrendered Jinja markers."""
     project = tmp_path / "project"
-    render(project, f"project_type={project_type}", "project_name=My Project")
+    render(
+        project,
+        f"project_type={project_type}",
+        f"ci_provider={ci_provider}",
+        "project_name=My Project",
+    )
     for path in project.rglob("*"):
         if path.is_file():
             content = path.read_text()
@@ -124,6 +140,7 @@ def test_answers_file_records_the_answers(package_project: pathlib.Path) -> None
     assert "project_name: My Project" in answers
     assert "module_name: my_project" in answers
     assert "project_type: package" in answers
+    assert "ci_provider: none" in answers
 
 
 def test_pyproject_name_is_pep508_valid(package_project: pathlib.Path) -> None:
@@ -164,14 +181,20 @@ def test_rejects_invalid_module_name(tmp_path: pathlib.Path, module_name: str) -
 
 
 @pytest.mark.parametrize("project_type", ["package", "script"])
+@pytest.mark.parametrize("ci_provider", ["none", "github"])
 def test_pre_commit_passes_in_generated_project(
-    tmp_path: pathlib.Path, project_type: str
+    tmp_path: pathlib.Path, project_type: str, ci_provider: str
 ) -> None:
-    """Assert the generated project passes `pre-commit` with the `ruff` hooks."""
+    """Assert the generated project passes `pre-commit` with the `Ruff` hooks."""
     if shutil.which("pre-commit") is None:
         pytest.skip("pre-commit not on PATH")
     project = tmp_path / "project"
-    render(project, f"project_type={project_type}", "project_name=My Project")
+    render(
+        project,
+        f"project_type={project_type}",
+        f"ci_provider={ci_provider}",
+        "project_name=My Project",
+    )
     subprocess.run(["git", "init", "-q"], cwd=project, check=True)
     subprocess.run(["git", "add", "-A"], cwd=project, check=True)
 
