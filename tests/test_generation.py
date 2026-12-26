@@ -18,10 +18,6 @@ import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 REFERENCE_DIR = pathlib.Path(__file__).resolve().parent / "reference"
-PACKAGE_REFERENCE = REFERENCE_DIR / "package"
-PACKAGE_GITHUB_REFERENCE = REFERENCE_DIR / "package-github"
-SCRIPT_REFERENCE = REFERENCE_DIR / "script"
-SCRIPT_GITHUB_REFERENCE = REFERENCE_DIR / "script-github"
 
 # Files excluded from reference comparison because they contain
 # environment-specific metadata that changes between renders.
@@ -88,63 +84,34 @@ def package_project(tmp_path: pathlib.Path) -> pathlib.Path:
     return root
 
 
-@pytest.fixture
-def script_project(tmp_path: pathlib.Path) -> pathlib.Path:
-    """Render a script project with the standard answers."""
-    root = tmp_path / "script"
-    render(root, "project_type=script", "project_name=My Scripts")
-    return root
-
-
-@pytest.fixture
-def package_github_project(tmp_path: pathlib.Path) -> pathlib.Path:
-    """Render a package project with GitHub CI."""
-    root = tmp_path / "package-github"
-    render(
-        root,
-        "project_type=package",
-        "project_name=My Project",
-        "module_name=my_project",
-        "ci_provider=github",
-    )
-    return root
-
-
-@pytest.fixture
-def script_github_project(tmp_path: pathlib.Path) -> pathlib.Path:
-    """Render a script project with GitHub CI."""
-    root = tmp_path / "script-github"
-    render(
-        root,
-        "project_type=script",
-        "project_name=My Scripts",
-        "ci_provider=github",
-    )
-    return root
-
-
-def test_package_matches_reference(package_project: pathlib.Path) -> None:
-    """Assert the generated package matches the reference directory."""
-    assert_matches_reference(package_project, PACKAGE_REFERENCE)
-
-
-def test_package_github_matches_reference(
-    package_github_project: pathlib.Path,
+@pytest.mark.parametrize(
+    ("project_type", "ci_provider", "project_name", "module_name"),
+    [
+        ("package", "none", "My Project", "my_project"),
+        ("package", "github", "My Project", "my_project"),
+        ("script", "none", "My Scripts", None),
+        ("script", "github", "My Scripts", None),
+    ],
+)
+def test_matches_reference(
+    tmp_path: pathlib.Path,
+    project_type: str,
+    ci_provider: str,
+    project_name: str,
+    module_name: str | None,
 ) -> None:
-    """Assert the generated package with GitHub CI matches the reference."""
-    assert_matches_reference(package_github_project, PACKAGE_GITHUB_REFERENCE)
-
-
-def test_script_matches_reference(script_project: pathlib.Path) -> None:
-    """Assert the generated script project matches the reference directory."""
-    assert_matches_reference(script_project, SCRIPT_REFERENCE)
-
-
-def test_script_github_matches_reference(
-    script_github_project: pathlib.Path,
-) -> None:
-    """Assert the generated script with GitHub CI matches the reference."""
-    assert_matches_reference(script_github_project, SCRIPT_GITHUB_REFERENCE)
+    """Assert the generated project matches the reference directory."""
+    name = f"{project_type}-{ci_provider}" if ci_provider != "none" else project_type
+    project = tmp_path / name
+    answers = [
+        f"project_type={project_type}",
+        f"ci_provider={ci_provider}",
+        f"project_name={project_name}",
+    ]
+    if module_name is not None:
+        answers.append(f"module_name={module_name}")
+    render(project, *answers)
+    assert_matches_reference(project, REFERENCE_DIR / name)
 
 
 @pytest.mark.parametrize("project_type", ["package", "script"])
