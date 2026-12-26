@@ -1,8 +1,3 @@
-# Project metadata and dev dependencies for this repository, plus tool settings
-# mirroring `template/pyproject.toml.jinja`. `[tool.uv]` is root-only. The
-# mirror is kept in sync manually for now. Sync automation is planned as a
-# separate change.
-
 [project]
 name = "modern-python-copier"
 version = "0.2.0"
