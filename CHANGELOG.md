@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.0
+
+Adds an opt-in `ci_provider` question for GitHub Actions configuration.
+
+Highlights:
+
+- New `ci_provider` question with choices `none` (default) and `github`. When
+  set to `github`, generated projects get a `.github/workflows/pre-commit.yml`
+  file that runs pre-commit on every push and pull request. The workflow uses
+  SHA-pinned actions with explicit permissions and job timeouts.
+
 ## v0.2.0
 
 Adds a `project_type` question so the template can generate non-package Python
