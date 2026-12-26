@@ -14,27 +14,38 @@ project with strict tooling preconfigured.
 copier copy https://github.com/ErwinJanssen/modern-python.copier.git my-project
 ```
 
-Copier asks two questions:
+Copier asks two or three questions, depending on the project type:
 
+- `project_type`: `package` for an installable Python package, `script` for a
+  non-package Python project.
 - `project_name`: human readable name of your project.
 - `module_name`: machine readable name, defaulting to `project_name` lowercased
-  with spaces replaced by underscores. Must be a valid Python identifier.
+  with spaces replaced by underscores. Must be a valid Python identifier. Only
+  asked for `package` projects.
 
 ## What you get
 
-- `pyproject.toml` with the Flit build backend, the project name taken from
-  `module_name`, a minimum Python version of 3.11, a `dev` dependency group with
-  pytest, and configuration for docformatter, mdformat and Ruff.
-- `README.md` with the project name as its heading, linked from `pyproject.toml`
-  through the `readme` field.
-- `src/<module_name>/__init__.py` with a docstring holding `project_name`.
-- `tests/` with packaging tests that check that the package imports and is
-  installed as a distribution. Run them with `uv run pytest`, which installs
-  the package and the `dev` group first.
+Both project types share:
+
+- `pyproject.toml` with a minimum Python version of 3.11, a `dev` dependency
+  group with pytest, and configuration for docformatter, mdformat and Ruff.
+- `README.md` with the project name as its heading.
 - `.pre-commit-config.yaml` with whitespace and config checks plus docformatter,
   mdformat and Ruff hooks.
 - `.gitignore` with the default Python ignores.
 - `.copier-answers.yml` recording your answers.
+
+`package` projects additionally get:
+
+- The Flit build backend in `pyproject.toml`, with the project name taken from
+  `module_name` and `README.md` linked through the `readme` field.
+- `src/<module_name>/__init__.py` with a docstring holding `project_name`.
+- `tests/` with packaging tests that check that the package imports and is
+  installed as a distribution. Run them with `uv run pytest`, which installs
+  the package and the `dev` group first.
+
+`script` projects instead set `tool.uv` `package = false` in `pyproject.toml`
+and derive the project name from `project_name`.
 
 ## License
 

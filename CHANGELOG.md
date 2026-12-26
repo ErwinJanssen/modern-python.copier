@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.2.0
+
+Adds a `project_type` question so the template can generate non-package
+Python projects alongside installable packages.
+
+Highlights:
+
+- New `project_type` question with two choices. `package` (the default)
+  generates what v0.1.0 generated: an installable Python package with `src/`
+  layout, Flit build backend, and packaging tests. `script` generates a
+  non-package Python project: no build system, no `src/` directory, no
+  `tests/` directory, and `tool.uv` `package = false` in `pyproject.toml`.
+  Both types share the same strict tooling: Ruff, docformatter, mdformat,
+  and pre-commit hooks.
+- The `module_name` question is only asked for `package` projects. `script`
+  projects derive the project name from `project_name` instead.
+- docformatter summary wrapping is now disabled (`wrap-summaries = 0`) in
+  generated projects. Long summaries fail `E501` instead of being wrapped
+  into a shape that conflicts with Ruff's `D205` and `D209` rules.
+
 ## v0.1.0
 
 Initial release of modern-python.copier, a Copier template that generates Python
