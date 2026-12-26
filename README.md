@@ -28,9 +28,9 @@ Copier asks two questions:
 - `README.md` with the project name as its heading, linked from `pyproject.toml`
   through the `readme` field.
 - `src/<module_name>/__init__.py` with a docstring holding `project_name`.
-- `tests/` with packaging tests that check the package imports and is installed
-  as a distribution. Run them with `uv run pytest`, which installs the package
-  and the `dev` group first.
+- `tests/` with packaging tests that check that the package imports and is
+  installed as a distribution. Run them with `uv run pytest`, which installs
+  the package and the `dev` group first.
 - `.pre-commit-config.yaml` with whitespace and config checks plus docformatter,
   mdformat and ruff hooks.
 - `.gitignore` with the default Python ignores.

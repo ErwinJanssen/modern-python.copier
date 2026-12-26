@@ -13,7 +13,7 @@ dependencies = []
 dev = ["copier>=9.19", "pytest>=9", "pre-commit>=4"]
 
 [tool.docformatter]
-# Summaries are never wrapped since those should say in a single line.
+# Summaries are never wrapped since those should stay in a single line.
 wrap-summaries = 0
 
 # Descriptions wrap at 80 columns, matching `wrap` in [tool.mdformat].

@@ -16,7 +16,7 @@ dev = [
 ]
 
 [tool.docformatter]
-# Summaries are never wrapped since those should say in a single line.
+# Summaries are never wrapped since those should stay in a single line.
 wrap-summaries = 0
 
 # Descriptions wrap at 80 columns, matching `wrap` in [tool.mdformat].
