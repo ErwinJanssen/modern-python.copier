@@ -14,10 +14,12 @@ project with strict tooling preconfigured.
 copier copy https://github.com/ErwinJanssen/modern-python.copier.git my-project
 ```
 
-Copier asks two or three questions, depending on the project type:
+Copier asks the following questions:
 
 - `project_type`: `package` for an installable Python package, `script` for a
   non-package Python project.
+- `ci_provider`: `none` (default) for no CI configuration, `github` for GitHub
+  Actions.
 - `project_name`: human readable name of your project.
 - `module_name`: machine readable name, defaulting to `project_name` lowercased
   with spaces replaced by underscores. Must be a valid Python identifier. Only
@@ -34,6 +36,11 @@ Both project types share:
   mdformat and Ruff hooks.
 - `.gitignore` with the default Python ignores.
 - `.copier-answers.yml` recording your answers.
+
+When `ci_provider` is `github`, both project types also get:
+
+- `.github/workflows/pre-commit.yml` with a GitHub Actions workflow that runs
+  pre-commit on every push and pull request.
 
 `package` projects additionally get:
 

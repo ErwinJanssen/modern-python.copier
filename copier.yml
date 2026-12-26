@@ -7,6 +7,8 @@ _exclude:
     # Non-package projects have no package structure or packaging tests
     - "{% if project_type != 'package' %}src{% endif %}"
     - "{% if project_type != 'package' %}tests{% endif %}"
+    # CI configuration is opt-in
+    - "{% if ci_provider != 'github' %}.github{% endif %}"
 
 # Questions
 project_type:
@@ -18,6 +20,14 @@ project_type:
     help: |
         package: Installable Python package with src/ layout and Flit build backend.
         script: Python code without packaging. No build system, no src/ directory.
+
+ci_provider:
+    type: str
+    choices:
+        - none
+        - github
+    default: none
+    help: CI provider to configure. `none` skips CI configuration.
 
 project_name:
     type: str
