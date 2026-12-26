@@ -56,5 +56,5 @@ and derive the project name from `project_name`.
 
 ## License
 
-The template is MIT licensed, see `LICENSE`. Projects generated from this
+The template is MIT licensed. See `LICENSE`. Projects generated from this
 template are not covered by that license. You may license them as you see fit.

@@ -28,7 +28,7 @@ number = true
 wrap = 80
 
 [tool.ruff.lint]
-# Start strict: enable every rule, silence deliberately in `ignore`.
+# Start strict. Enable every rule, silence deliberately in `ignore`.
 select = ["ALL"]
 
 # Auto-fix all fixable violations. `unfixable` exempts nothing.
