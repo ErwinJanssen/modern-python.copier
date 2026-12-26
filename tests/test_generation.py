@@ -49,8 +49,8 @@ def generated_files(root: pathlib.Path) -> set[str]:
 def assert_matches_reference(generated: pathlib.Path, reference: pathlib.Path) -> None:
     """Assert the generated project matches the reference directory exactly.
 
-    Files in `COMPARE_EXCLUDE` are skipped because they contain
-    environment-specific metadata.
+    Files in `COMPARE_EXCLUDE` are skipped because they contain environment-
+    specific metadata.
     """
     gen_files = generated_files(generated) - COMPARE_EXCLUDE
     ref_files = generated_files(reference) - COMPARE_EXCLUDE

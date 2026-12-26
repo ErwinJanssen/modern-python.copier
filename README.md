@@ -48,8 +48,8 @@ When `ci_provider` is `github`, both project types also get:
   `module_name` and `README.md` linked through the `readme` field.
 - `src/<module_name>/__init__.py` with a docstring holding `project_name`.
 - `tests/` with packaging tests that check that the package imports and is
-  installed as a distribution. Run them with `uv run pytest`, which installs
-  the package and the `dev` group first.
+  installed as a distribution. Run them with `uv run pytest`, which installs the
+  package and the `dev` group first.
 
 `script` projects instead set `tool.uv` `package = false` in `pyproject.toml`
 and derive the project name from `project_name`.
