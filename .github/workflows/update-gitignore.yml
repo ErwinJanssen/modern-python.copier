@@ -26,6 +26,7 @@ jobs:
           cp /tmp/Python.gitignore template/.gitignore
 
       - name: Open a PR when the mirrored file changed
+        id: create-pr
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           branch: update-python-gitignore
@@ -39,3 +40,24 @@ jobs:
             `template/.gitignore` is overwritten with the upstream content.
             Run `copier update` after merging to propagate the change to the
             root `.gitignore`.
+
+      - name: Verify and auto-merge PR
+        if: steps.create-pr.outputs.pull-request-number != ''
+        run: |
+          PR_NUMBER="${{ steps.create-pr.outputs.pull-request-number }}"
+
+          COMMITS_AHEAD=$(gh pr view "$PR_NUMBER" --json commits | jq '.commits | length')
+          if [ "$COMMITS_AHEAD" -ne 1 ]; then
+            echo "::warning::Expected 1 commit, got $COMMITS_AHEAD. Skipping auto-merge."
+            exit 0
+          fi
+
+          CHANGED_FILES=$(gh pr view "$PR_NUMBER" --json files | jq -r '[.files[].path] | join(" ")')
+          if [ "$CHANGED_FILES" != "template/.gitignore" ]; then
+            echo "::warning::Unexpected files changed: $CHANGED_FILES. Skipping auto-merge."
+            exit 0
+          fi
+
+          gh pr merge --auto --merge --delete-branch "$PR_NUMBER"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
