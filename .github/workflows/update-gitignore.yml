@@ -23,10 +23,9 @@ jobs:
             -o /tmp/Python.gitignore
           # Sanity check: refuse to mirror an unexpected response
           grep -q '__pycache__/' /tmp/Python.gitignore
-          cp /tmp/Python.gitignore .gitignore
           cp /tmp/Python.gitignore template/.gitignore
 
-      - name: Open a PR when the mirrored files changed
+      - name: Open a PR when the mirrored file changed
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           branch: update-python-gitignore
@@ -37,5 +36,6 @@ jobs:
             Scheduled sync with the default Python template from
             [github/gitignore](https://github.com/github/gitignore/blob/main/Python.gitignore).
 
-            Both `.gitignore` and `template/.gitignore` are overwritten with the
-            upstream content, keeping the two files identical.
+            `template/.gitignore` is overwritten with the upstream content.
+            Run `copier update` after merging to propagate the change to the
+            root `.gitignore`.
