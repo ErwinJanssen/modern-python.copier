@@ -23,6 +23,7 @@ jobs:
         run: pre-commit autoupdate --freeze --config template/.pre-commit-config.yaml
 
       - name: Open a PR when the config changed
+        id: create-pr
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           branch: update-pre-commit
@@ -36,3 +37,32 @@ jobs:
 
             Hook revisions are pinned to commit SHAs. Run `copier update` after
             merging to propagate the change to the root `.pre-commit-config.yaml`.
+
+      - name: Verify and auto-merge PR
+        if: steps.create-pr.outputs.pull-request-number != ''
+        run: |
+          PR_NUMBER="${{ steps.create-pr.outputs.pull-request-number }}"
+
+          COMMITS_AHEAD=$(gh pr view "$PR_NUMBER" --json commits | jq '.commits | length')
+          if [ "$COMMITS_AHEAD" -ne 1 ]; then
+            echo "::warning::Expected 1 commit, got $COMMITS_AHEAD. Skipping auto-merge."
+            exit 0
+          fi
+
+          CHANGED_FILES=$(gh pr view "$PR_NUMBER" --json files | jq -r '[.files[].path] | join(" ")')
+          if [ "$CHANGED_FILES" != "template/.pre-commit-config.yaml" ]; then
+            echo "::warning::Unexpected files changed: $CHANGED_FILES. Skipping auto-merge."
+            exit 0
+          fi
+
+          DIFF=$(gh pr diff "$PR_NUMBER")
+          NON_REV_CHANGES=$(echo "$DIFF" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -vE '^[+-][[:space:]]+rev:' || true)
+          if [ -n "$NON_REV_CHANGES" ]; then
+            echo "::warning::Non-rev lines changed. Skipping auto-merge."
+            echo "$NON_REV_CHANGES"
+            exit 0
+          fi
+
+          gh pr merge --auto --merge --delete-branch "$PR_NUMBER"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
