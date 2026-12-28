@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.1
+
+Pins pre-commit hook revisions to commit SHAs and updates Ruff.
+
+Highlights:
+
+- All pre-commit hook `rev:` values are now commit SHAs with `# frozen: vX.Y.Z`
+  comments instead of mutable tags. Generated projects get immutable hook pins
+  while the version number stays visible in the comment.
+- Ruff updated from v0.17.3 to v0.17.8. The other three hooks (pre-commit-hooks,
+  docformatter, mdformat) stay at the same versions.
+
 ## v0.3.0
 
 Adds an opt-in `ci_provider` question for GitHub Actions configuration.
