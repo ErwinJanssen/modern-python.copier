@@ -9,6 +9,8 @@ _exclude:
     - "{% if project_type != 'package' %}tests{% endif %}"
     # CI configuration is opt-in
     - "{% if ci_provider != 'github' %}.github{% endif %}"
+    # Template update PRs are opt-in
+    - "{% if template_updates != 'propose' %}.github/workflows/template-update.yml{% endif %}"
 
 # Questions
 project_type:
@@ -28,6 +30,18 @@ ci_provider:
         - github
     default: none
     help: CI provider to configure. none skips CI configuration.
+
+template_updates:
+    type: str
+    choices:
+        - none
+        - propose
+    default: none
+    when: "{{ ci_provider != 'none' }}"
+    help: |
+        none: Do not check for template updates.
+        propose: Run a weekly workflow that applies `copier update` and opens
+        a pull request with the changes.
 
 project_name:
     type: str
