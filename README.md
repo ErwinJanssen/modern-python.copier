@@ -20,6 +20,9 @@ Copier asks the following questions:
   non-package Python project.
 - `ci_provider`: `none` (default) for no CI configuration, `github` for GitHub
   Actions.
+- `template_updates`: `none` (default) for no automatic updates, `propose` for a
+  weekly workflow that opens a pull request when `copier update` produces
+  changes. Only asked when `ci_provider` is not `none`.
 - `project_name`: human readable name of your project.
 - `module_name`: machine readable name, defaulting to `project_name` lowercased
   with spaces replaced by underscores. Must be a valid Python identifier. Only
@@ -41,6 +44,11 @@ When `ci_provider` is `github`, both project types also get:
 
 - `.github/workflows/pre-commit.yml` with a GitHub Actions workflow that runs
   pre-commit on every push and pull request.
+
+When `template_updates` is `propose`, the following is added:
+
+- `.github/workflows/template-update.yml` with a weekly workflow that runs
+  `copier update` and opens a pull request with the changes.
 
 `package` projects additionally get:
 
