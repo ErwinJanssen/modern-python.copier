@@ -19,9 +19,17 @@ import pytest
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 REFERENCE_DIR = pathlib.Path(__file__).resolve().parent / "reference"
 
-# Files excluded from reference comparison because they contain
-# environment-specific metadata that changes between renders.
-COMPARE_EXCLUDE = {".copier-answers.yml"}
+# Paths excluded from reference comparison. Entries are prefixes: an exact
+# filename excludes that file, a trailing slash excludes a directory and
+# everything under it. Excluded because they contain environment-specific
+# metadata or tool caches that change between renders.
+COMPARE_EXCLUDE = (".copier-answers.yml", ".ruff_cache/")
+
+
+def is_excluded(path: str) -> bool:
+    """Check if a relative path matches any `COMPARE_EXCLUDE` prefix."""
+    return any(path.startswith(prefix) for prefix in COMPARE_EXCLUDE)
+
 
 # PEP 508 project name: alphanumerics plus . _ -, starting and ending
 # with an alphanumeric.
@@ -49,11 +57,11 @@ def generated_files(root: pathlib.Path) -> set[str]:
 def assert_matches_reference(generated: pathlib.Path, reference: pathlib.Path) -> None:
     """Assert the generated project matches the reference directory exactly.
 
-    Files in `COMPARE_EXCLUDE` are skipped because they contain environment-
-    specific metadata.
+    Paths matching `COMPARE_EXCLUDE` prefixes are skipped because they contain
+    environment-specific metadata or tool caches.
     """
-    gen_files = generated_files(generated) - COMPARE_EXCLUDE
-    ref_files = generated_files(reference) - COMPARE_EXCLUDE
+    gen_files = {f for f in generated_files(generated) if not is_excluded(f)}
+    ref_files = {f for f in generated_files(reference) if not is_excluded(f)}
 
     assert gen_files == ref_files, (
         f"File set mismatch.\n"
