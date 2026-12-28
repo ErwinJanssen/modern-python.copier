@@ -8,6 +8,7 @@ generated projects.
 Requires Git on `PATH`.
 """
 
+import dataclasses
 import pathlib
 import re
 import shutil
@@ -79,83 +80,200 @@ def assert_matches_reference(generated: pathlib.Path, reference: pathlib.Path) -
         )
 
 
+@dataclasses.dataclass(frozen=True)
+class ProjectConfig:
+    """Configuration for rendering a reference project."""
+
+    project_type: str
+    ci_provider: str
+    project_name: str
+    module_name: str | None
+
+    @property
+    def directory_name(self) -> str:
+        """Reference directory name for this configuration."""
+        if self.ci_provider == "none":
+            return self.project_type
+        return f"{self.project_type}-{self.ci_provider}"
+
+    def answers(self) -> list[str]:
+        """Copier answers for rendering this configuration."""
+        result = [
+            f"project_type={self.project_type}",
+            f"ci_provider={self.ci_provider}",
+            f"project_name={self.project_name}",
+        ]
+        if self.module_name is not None:
+            result.append(f"module_name={self.module_name}")
+        return result
+
+
+REFERENCE_CONFIGS = [
+    ProjectConfig("package", "none", "My Project", "my_project"),
+    ProjectConfig("package", "github", "My Project", "my_project"),
+    ProjectConfig("script", "none", "My Scripts", None),
+    ProjectConfig("script", "github", "My Scripts", None),
+]
+
+# Subset for tests that require a build system and packaging tests.
+PACKAGE_CONFIGS = [c for c in REFERENCE_CONFIGS if c.project_type == "package"]
+
+
+@pytest.fixture(
+    scope="module",
+    params=REFERENCE_CONFIGS,
+    ids=lambda c: c.directory_name,
+)
+def rendered_shared(
+    request: pytest.FixtureRequest,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[ProjectConfig, pathlib.Path]:
+    """Render each configuration once, shared across non-intrusive tests."""
+    config = request.param
+    path = tmp_path_factory.mktemp("rendered") / config.directory_name
+    render(path, *config.answers())
+    return config, path
+
+
 @pytest.fixture
-def package_project(tmp_path: pathlib.Path) -> pathlib.Path:
-    """Render a package project with the standard answers."""
-    root = tmp_path / "package"
-    render(
-        root,
-        "project_type=package",
-        "project_name=My Project",
-        "module_name=my_project",
-    )
-    return root
+def rendered(
+    request: pytest.FixtureRequest,
+    tmp_path: pathlib.Path,
+) -> tuple[ProjectConfig, pathlib.Path]:
+    """Render a fresh project for tests that modify the generated files."""
+    config = request.param
+    path = tmp_path / config.directory_name
+    render(path, *config.answers())
+    return config, path
+
+
+# Non-intrusive tests: read-only, share the module-scoped rendered_shared fixture.
+
+
+def test_matches_reference(rendered_shared: tuple[ProjectConfig, pathlib.Path]) -> None:
+    """Assert the generated project matches the reference directory."""
+    config, path = rendered_shared
+    assert_matches_reference(path, REFERENCE_DIR / config.directory_name)
+
+
+def test_no_unrendered_jinja_markers(
+    rendered_shared: tuple[ProjectConfig, pathlib.Path],
+) -> None:
+    """Assert no generated file contains unrendered Jinja markers."""
+    _, path = rendered_shared
+    for file_path in path.rglob("*"):
+        if file_path.is_file():
+            content = file_path.read_text()
+            assert "{{" not in content, f"unrendered marker in {file_path}"
+            assert "{%" not in content, f"unrendered marker in {file_path}"
+
+
+def test_answers_file_records_the_answers(
+    rendered_shared: tuple[ProjectConfig, pathlib.Path],
+) -> None:
+    """Assert the answers file records the answers given to `copier`."""
+    config, path = rendered_shared
+    answers = (path / ".copier-answers.yml").read_text()
+    assert f"project_name: {config.project_name}" in answers
+    assert f"project_type: {config.project_type}" in answers
+    assert f"ci_provider: {config.ci_provider}" in answers
+    if config.module_name is not None:
+        assert f"module_name: {config.module_name}" in answers
+
+
+def test_pyproject_name_is_pep508_valid(
+    rendered_shared: tuple[ProjectConfig, pathlib.Path],
+) -> None:
+    """Assert the `pyproject.toml` name is PEP 508-valid."""
+    _, path = rendered_shared
+    with (path / "pyproject.toml").open("rb") as stream:
+        name = tomllib.load(stream)["project"]["name"]
+    assert PEP508_NAME.fullmatch(name), f"invalid PEP 508 name: {name}"
+
+
+# Intrusive tests: modify the project, need fresh function-scoped renders.
 
 
 @pytest.mark.parametrize(
-    ("project_type", "ci_provider", "project_name", "module_name"),
-    [
-        ("package", "none", "My Project", "my_project"),
-        ("package", "github", "My Project", "my_project"),
-        ("script", "none", "My Scripts", None),
-        ("script", "github", "My Scripts", None),
-    ],
+    "rendered",
+    REFERENCE_CONFIGS,
+    ids=lambda c: c.directory_name,
+    indirect=True,
 )
-def test_matches_reference(
-    tmp_path: pathlib.Path,
-    project_type: str,
-    ci_provider: str,
-    project_name: str,
-    module_name: str | None,
+def test_pre_commit_passes_in_generated_project(
+    rendered: tuple[ProjectConfig, pathlib.Path],
 ) -> None:
-    """Assert the generated project matches the reference directory."""
-    name = f"{project_type}-{ci_provider}" if ci_provider != "none" else project_type
-    project = tmp_path / name
-    answers = [
-        f"project_type={project_type}",
-        f"ci_provider={ci_provider}",
-        f"project_name={project_name}",
-    ]
-    if module_name is not None:
-        answers.append(f"module_name={module_name}")
-    render(project, *answers)
-    assert_matches_reference(project, REFERENCE_DIR / name)
+    """Assert the generated project passes `pre-commit` with the `Ruff` hooks."""
+    if shutil.which("pre-commit") is None:
+        pytest.skip("pre-commit not on PATH")
+    _, path = rendered
+    subprocess.run(["git", "init", "-q"], cwd=path, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=path, check=True)
 
-
-@pytest.mark.parametrize("project_type", ["package", "script"])
-@pytest.mark.parametrize("ci_provider", ["none", "github"])
-def test_no_unrendered_jinja_markers(
-    tmp_path: pathlib.Path, project_type: str, ci_provider: str
-) -> None:
-    """Assert no generated file contains unrendered Jinja markers."""
-    project = tmp_path / "project"
-    render(
-        project,
-        f"project_type={project_type}",
-        f"ci_provider={ci_provider}",
-        "project_name=My Project",
+    result = subprocess.run(
+        ["pre-commit", "run", "--all-files"],
+        cwd=path,
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    for path in project.rglob("*"):
-        if path.is_file():
-            content = path.read_text()
-            assert "{{" not in content, f"unrendered marker in {path}"
-            assert "{%" not in content, f"unrendered marker in {path}"
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "ruff check" in result.stdout
 
 
-def test_answers_file_records_the_answers(package_project: pathlib.Path) -> None:
-    """Assert the answers file records the answers given to `copier`."""
-    answers = (package_project / ".copier-answers.yml").read_text()
-    assert "project_name: My Project" in answers
-    assert "module_name: my_project" in answers
-    assert "project_type: package" in answers
-    assert "ci_provider: none" in answers
+@pytest.mark.parametrize(
+    "rendered",
+    PACKAGE_CONFIGS,
+    ids=lambda c: c.directory_name,
+    indirect=True,
+)
+def test_build_succeeds_in_generated_project(
+    rendered: tuple[ProjectConfig, pathlib.Path],
+) -> None:
+    """Assert the generated package builds with `uv build`."""
+    if shutil.which("uv") is None:
+        pytest.skip("uv not on PATH")
+    _, path = rendered
+    result = subprocess.run(
+        ["uv", "build"],
+        cwd=path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert list((path / "dist").glob("*.whl"))
 
 
-def test_pyproject_name_is_pep508_valid(package_project: pathlib.Path) -> None:
-    """Assert the `pyproject.toml` name is PEP 508-valid."""
-    with (package_project / "pyproject.toml").open("rb") as stream:
-        name = tomllib.load(stream)["project"]["name"]
-    assert PEP508_NAME.fullmatch(name), f"invalid PEP 508 name: {name}"
+@pytest.mark.parametrize(
+    "rendered",
+    PACKAGE_CONFIGS,
+    ids=lambda c: c.directory_name,
+    indirect=True,
+)
+def test_test_suite_passes_in_generated_project(
+    rendered: tuple[ProjectConfig, pathlib.Path],
+) -> None:
+    """Assert the generated package's own tests pass under `uv run pytest`.
+
+    `uv run` syncs the environment first, installing the package and the `dev`
+    dependency group, so the tests import the installed package.
+    """
+    if shutil.which("uv") is None:
+        pytest.skip("uv not on PATH")
+    _, path = rendered
+    result = subprocess.run(
+        ["uv", "run", "pytest"],
+        cwd=path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "2 passed" in result.stdout
+
+
+# Edge case tests: specific behaviors that do not fit the reference pattern.
 
 
 @pytest.mark.parametrize(
@@ -186,66 +304,3 @@ def test_rejects_invalid_module_name(tmp_path: pathlib.Path, module_name: str) -
             f"module_name={module_name}",
         )
     assert not project.exists()
-
-
-@pytest.mark.parametrize("project_type", ["package", "script"])
-@pytest.mark.parametrize("ci_provider", ["none", "github"])
-def test_pre_commit_passes_in_generated_project(
-    tmp_path: pathlib.Path, project_type: str, ci_provider: str
-) -> None:
-    """Assert the generated project passes `pre-commit` with the `Ruff` hooks."""
-    if shutil.which("pre-commit") is None:
-        pytest.skip("pre-commit not on PATH")
-    project = tmp_path / "project"
-    render(
-        project,
-        f"project_type={project_type}",
-        f"ci_provider={ci_provider}",
-        "project_name=My Project",
-    )
-    subprocess.run(["git", "init", "-q"], cwd=project, check=True)
-    subprocess.run(["git", "add", "-A"], cwd=project, check=True)
-
-    result = subprocess.run(
-        ["pre-commit", "run", "--all-files"],
-        cwd=project,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "ruff check" in result.stdout
-
-
-def test_build_succeeds_in_generated_project(package_project: pathlib.Path) -> None:
-    """Assert the generated package builds with `uv build`."""
-    if shutil.which("uv") is None:
-        pytest.skip("uv not on PATH")
-    result = subprocess.run(
-        ["uv", "build"],
-        cwd=package_project,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert list((package_project / "dist").glob("*.whl"))
-
-
-def test_test_suite_passes_in_generated_project(package_project: pathlib.Path) -> None:
-    """Assert the generated package's own tests pass under `uv run pytest`.
-
-    `uv run` syncs the environment first, installing the package and the `dev`
-    dependency group, so the tests import the installed package.
-    """
-    if shutil.which("uv") is None:
-        pytest.skip("uv not on PATH")
-    result = subprocess.run(
-        ["uv", "run", "pytest"],
-        cwd=package_project,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "2 passed" in result.stdout
