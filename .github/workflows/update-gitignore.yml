@@ -24,6 +24,10 @@ jobs:
           # Sanity check: refuse to mirror an unexpected response
           grep -q '__pycache__/' /tmp/Python.gitignore
           cp /tmp/Python.gitignore template/.gitignore
+          # Sync reference copies so tests stay green after merge
+          for file in tests/reference/*/.gitignore; do
+            cp template/.gitignore "$file"
+          done
 
       - name: Open a PR when the mirrored file changed
         id: create-pr
@@ -52,9 +56,10 @@ jobs:
             exit 0
           fi
 
-          CHANGED_FILES=$(gh pr view "$PR_NUMBER" --json files | jq -r '[.files[].path] | join(" ")')
-          if [ "$CHANGED_FILES" != "template/.gitignore" ]; then
-            echo "::warning::Unexpected files changed: $CHANGED_FILES. Skipping auto-merge."
+          CHANGED_FILES=$(gh pr view "$PR_NUMBER" --json files | jq -r '.files[].path')
+          UNEXPECTED=$(echo "$CHANGED_FILES" | grep -vE '^template/\.gitignore$|^tests/reference/[^/]+/\.gitignore$' || true)
+          if [ -n "$UNEXPECTED" ]; then
+            echo "::warning::Unexpected files changed: $UNEXPECTED. Skipping auto-merge."
             exit 0
           fi
 

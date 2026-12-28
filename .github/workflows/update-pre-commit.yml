@@ -20,7 +20,12 @@ jobs:
         run: pip install pre-commit
 
       - name: Run pre-commit autoupdate on template config
-        run: pre-commit autoupdate --freeze --config template/.pre-commit-config.yaml
+        run: |
+          pre-commit autoupdate --freeze --config template/.pre-commit-config.yaml
+          # Sync reference copies so tests stay green after merge
+          for file in tests/reference/*/.pre-commit-config.yaml; do
+            cp template/.pre-commit-config.yaml "$file"
+          done
 
       - name: Open a PR when the config changed
         id: create-pr
@@ -49,9 +54,10 @@ jobs:
             exit 0
           fi
 
-          CHANGED_FILES=$(gh pr view "$PR_NUMBER" --json files | jq -r '[.files[].path] | join(" ")')
-          if [ "$CHANGED_FILES" != "template/.pre-commit-config.yaml" ]; then
-            echo "::warning::Unexpected files changed: $CHANGED_FILES. Skipping auto-merge."
+          CHANGED_FILES=$(gh pr view "$PR_NUMBER" --json files | jq -r '.files[].path')
+          UNEXPECTED=$(echo "$CHANGED_FILES" | grep -vE '^template/\.pre-commit-config\.yaml$|^tests/reference/[^/]+/\.pre-commit-config\.yaml$' || true)
+          if [ -n "$UNEXPECTED" ]; then
+            echo "::warning::Unexpected files changed: $UNEXPECTED. Skipping auto-merge."
             exit 0
           fi
 
