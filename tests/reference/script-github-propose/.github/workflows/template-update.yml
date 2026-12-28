@@ -1,0 +1,39 @@
+name: Template update
+
+on:
+  schedule:
+    # Weekly on Mondays at 09:00 UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+
+      - name: Install copier
+        run: pip install 'copier>=9,<10'
+
+      - name: Run copier update
+        run: copier update --skip-answered --conflict inline
+
+      - name: Open a PR when the template changed
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: template-update
+          delete-branch: true
+          commit-message: Update from template
+          title: Template update available
+          body: |
+            Automatic update from a newer template version.
+
+            Review the changes before merging. Conflicts with local
+            modifications may need manual resolution.
