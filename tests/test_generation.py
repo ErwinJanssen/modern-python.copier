@@ -86,6 +86,7 @@ class ProjectConfig:
 
     project_type: str
     ci_provider: str
+    template_updates: str | None
     project_name: str
     module_name: str | None
 
@@ -94,6 +95,8 @@ class ProjectConfig:
         """Reference directory name for this configuration."""
         if self.ci_provider == "none":
             return self.project_type
+        if self.template_updates == "propose":
+            return f"{self.project_type}-{self.ci_provider}-propose"
         return f"{self.project_type}-{self.ci_provider}"
 
     def answers(self) -> list[str]:
@@ -103,16 +106,20 @@ class ProjectConfig:
             f"ci_provider={self.ci_provider}",
             f"project_name={self.project_name}",
         ]
+        if self.template_updates is not None:
+            result.append(f"template_updates={self.template_updates}")
         if self.module_name is not None:
             result.append(f"module_name={self.module_name}")
         return result
 
 
 REFERENCE_CONFIGS = [
-    ProjectConfig("package", "none", "My Project", "my_project"),
-    ProjectConfig("package", "github", "My Project", "my_project"),
-    ProjectConfig("script", "none", "My Scripts", None),
-    ProjectConfig("script", "github", "My Scripts", None),
+    ProjectConfig("package", "none", None, "My Project", "my_project"),
+    ProjectConfig("package", "github", "none", "My Project", "my_project"),
+    ProjectConfig("package", "github", "propose", "My Project", "my_project"),
+    ProjectConfig("script", "none", None, "My Scripts", None),
+    ProjectConfig("script", "github", "none", "My Scripts", None),
+    ProjectConfig("script", "github", "propose", "My Scripts", None),
 ]
 
 # Subset for tests that require a build system and packaging tests.
