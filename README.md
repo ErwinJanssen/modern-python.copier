@@ -59,8 +59,7 @@ When `template_updates` is `propose`, the following is added:
   installed as a distribution. Run them with `uv run pytest`, which installs the
   package and the `dev` group first.
 
-`script` projects instead set `tool.uv` `package = false` in `pyproject.toml`
-and derive the project name from `project_name`.
+`script` projects instead derive the project name from `project_name`.
 
 ## License
 
