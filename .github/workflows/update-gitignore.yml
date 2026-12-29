@@ -45,24 +45,14 @@ jobs:
             Run `copier update` after merging to propagate the change to the
             root `.gitignore`.
 
+      - name: Set up Python
+        if: steps.create-pr.outputs.pull-request-number != ''
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
       - name: Verify and auto-merge PR
         if: steps.create-pr.outputs.pull-request-number != ''
-        run: |
-          PR_NUMBER="${{ steps.create-pr.outputs.pull-request-number }}"
-
-          COMMITS_AHEAD=$(gh pr view "$PR_NUMBER" --json commits | jq '.commits | length')
-          if [ "$COMMITS_AHEAD" -ne 1 ]; then
-            echo "::warning::Expected 1 commit, got $COMMITS_AHEAD. Skipping auto-merge."
-            exit 0
-          fi
-
-          CHANGED_FILES=$(gh pr view "$PR_NUMBER" --json files | jq -r '.files[].path')
-          UNEXPECTED=$(echo "$CHANGED_FILES" | grep -vE '^template/\.gitignore$|^tests/reference/[^/]+/\.gitignore$' || true)
-          if [ -n "$UNEXPECTED" ]; then
-            echo "::warning::Unexpected files changed: $UNEXPECTED. Skipping auto-merge."
-            exit 0
-          fi
-
-          gh pr merge --auto --merge --delete-branch "$PR_NUMBER"
+        run: python scripts/verify_gitignore_update.py "${{ steps.create-pr.outputs.pull-request-number }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
