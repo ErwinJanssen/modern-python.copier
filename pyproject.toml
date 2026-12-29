@@ -64,6 +64,3 @@ convention = "google"
 # The reference directory contains a rendered project with its own tests/
 # package. Exclude it from collection to avoid import conflicts.
 norecursedirs = ["tests/reference"]
-
-[tool.uv]
-package = false
