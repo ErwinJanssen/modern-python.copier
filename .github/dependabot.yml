@@ -1,10 +1,12 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - "/"
+      - "/template"
+      - "/tests/reference/*"
     schedule:
       interval: weekly
-  - package-ecosystem: github-actions
-    directory: /template
-    schedule:
-      interval: weekly
+    groups:
+      github-actions:
+        group-by: dependency-name
