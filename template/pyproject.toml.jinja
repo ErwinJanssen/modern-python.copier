@@ -24,11 +24,6 @@ dev = [
     "pytest>=9",
 ]
 
-{% if project_type == "script" -%}
-[tool.uv]
-package = false
-
-{% endif -%}
 [tool.docformatter]
 # Summaries are never wrapped since those should stay in a single line.
 wrap-summaries = 0

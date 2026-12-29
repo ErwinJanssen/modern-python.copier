@@ -10,9 +10,6 @@ dev = [
     "pytest>=9",
 ]
 
-[tool.uv]
-package = false
-
 [tool.docformatter]
 # Summaries are never wrapped since those should stay in a single line.
 wrap-summaries = 0
