@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.4.0
+
+Adds an opt-in `template_updates` question and simplifies script projects.
+
+Highlights:
+
+- New `template_updates` question with choices `none` (default) and `propose`.
+  Only asked when `ci_provider` is not `none`. When set to `propose`, generated
+  projects get a `.github/workflows/template-update.yml` file that runs
+  `copier update` weekly and opens a pull request with the changes. The workflow
+  pins `copier>=9,<10` and uses a three-way merge that respects local
+  modifications. Conflicts surface as inline markers caught by the existing
+  pre-commit CI.
+- The `tool.uv` `package = false` setting is removed from script projects. The
+  setting only affected uv. Other build tools would still produce empty wheels
+  when run on a script project. The absence of a build system and of Python
+  files already signals that the project is not a package.
+
 ## v0.3.1
 
 Pins pre-commit hook revisions to commit SHAs and updates Ruff.
