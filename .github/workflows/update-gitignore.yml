@@ -53,6 +53,6 @@ jobs:
 
       - name: Verify and auto-merge PR
         if: steps.create-pr.outputs.pull-request-number != ''
-        run: python scripts/verify_gitignore_update.py "${{ steps.create-pr.outputs.pull-request-number }}"
+        run: python -m scripts.verify_gitignore_update "${{ steps.create-pr.outputs.pull-request-number }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
