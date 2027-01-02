@@ -6,14 +6,23 @@ on:
     - cron: '17 4 1 * *'
   workflow_dispatch:
 
+# This block limits only GITHUB_TOKEN, which checkout uses read-only. The app
+# token below handles PR creation and merging. Grant Contents and Pull requests
+# write access in the app installation settings, not here.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      - name: Create a GitHub App token for PR automation
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Fetch upstream Python.gitignore and mirror it
@@ -33,6 +42,8 @@ jobs:
         id: create-pr
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
+          token: ${{ steps.app-token.outputs.token }}
+          sign-commits: true
           branch: update-python-gitignore
           delete-branch: true
           commit-message: Mirror upstream Python.gitignore
@@ -55,4 +66,4 @@ jobs:
         if: steps.create-pr.outputs.pull-request-number != ''
         run: python -m scripts.verify_gitignore_update "${{ steps.create-pr.outputs.pull-request-number }}"
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
