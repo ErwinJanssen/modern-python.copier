@@ -16,7 +16,7 @@ repos:
 
   # Format docstrings.
   - repo: https://github.com/PyCQA/docformatter
-    rev: 0032269a0e65c068af9cd86c9a8859a0ddd568d6  # frozen: v1.7.8
+    rev: a0fa8e0e336a370f6cab9f72177b487fc493f999  # frozen: v1.8.0
     hooks:
       - id: docformatter
         additional_dependencies: [tomli]  # For parsing pyproject.toml
